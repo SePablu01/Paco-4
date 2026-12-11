@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Perfil: solo el propio usuario; sin contraseñas, solo campos esperados
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre','apellidos','email','fechaNacimiento','direccion','codigoPostal','localidad','telefono','consentimientoRGPD','creadoEn'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.consentimientoRGPD == true;
+      allow update, delete: if false;
+
+      // Historial de accesos: solo crear y leer los propios; inmutable
+      match /accesos/{id} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['fecha','navegador'])
+          && request.resource.data.fecha == request.time;
+        allow update, delete: if false;
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
